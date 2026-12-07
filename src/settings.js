@@ -1,0 +1,15 @@
+import {subjects} from './data.js';
+import {esc,icon} from './ui.js';
+import {intro} from './analysis-views.js';
+export function settings(state){
+ const p=state.prefs;
+ return intro('Settings','Personalize your planner and manage your browser backup.')+
+ '<form id="preferences" class="card"><h2>Study preferences</h2><div class="formgrid">'+
+ [['Display name','name','text','maxlength="40"'],['Daily study hours','hours','number','min=".5" max="16" step=".25"'],['Target raw marks','target','number','min="0" max="100" step=".1"'],['Study start date','start','date',''],['Exam target date (IST)','exam','date',''],['Exam target time (IST)','time','time','']].map(([l,k,t,a])=>'<label>'+l+'<input required name="'+k+'" type="'+t+'" '+a+' value="'+esc(p[k])+'"></label>').join('')+
+ '<label>Planning priority<select name="mode"><option value="full">Full syllabus coverage</option><option value="weight" '+(p.mode==='weight'?'selected':'')+'>Higher marks per study hour</option></select></label><label>Appearance<select name="theme"><option value="light">Light</option><option value="dark" '+(p.theme==='dark'?'selected':'')+'>Dark</option></select></label></div>'+
+ '<p>February 6 at 09:30 IST is a provisional planning deadline. Update it to the sitting on your admit card.</p><fieldset><legend>Preferred rest days</legend><div class="rest">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d,i)=>'<label><input type="checkbox" name="rest" value="'+i+'" '+(p.rest.includes(i)?'checked':'')+'> '+d+'</label>').join('')+'</div></fieldset>'+
+ '<label class="priorbox"><input type="checkbox" name="personal" '+(p.personal?'checked':'')+'> Show Samu’s dedication and personalized celebrations</label><details class="topicgroup"><summary>Subject learning estimates (hours)</summary><div class="formgrid">'+subjects.map(s=>'<label>'+s.name+'<input type="number" required name="effort-'+s.id+'" min="1" max="250" step=".5" value="'+p.effort[s.id]+'"></label>').join('')+'</div></details><button class="btn primary">Save preferences</button></form>'+
+ '<section class="card"><h2>Backup & privacy</h2><p>Your preparation progress is stored privately in this browser. No account or external database is required. Progress does not automatically synchronize across browsers or devices. Use Export and Import to transfer your progress.</p><div class="toolbar"><button class="btn secondary" id="export">Export JSON backup</button><label class="btn secondary filebutton">Import backup<input id="import" type="file" accept=".json,application/json"></label></div></section>'+
+ '<section class="card"><h2>Reset progress</h2><p>Clear a subject’s learning, practice and revision records, or start again with default settings.</p><div class="toolbar"><select id="clear-subject" aria-label="Subject to clear">'+subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('')+'</select><button id="clear-one" class="btn secondary">Clear subject</button><button class="btn danger" id="reset">Reset all data</button></div></section>';
+}
+

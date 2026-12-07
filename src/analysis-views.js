@@ -1,0 +1,46 @@
+import {ranked,rank,papers,marksFor,subjects,order,byId,sources,sum} from './data.js';
+import {esc,fmt,bar,icon,tag,link} from './ui.js';
+export const intro=(title,sub)=>'<div class="pageintro"><div><h1>'+title+'</h1><p>'+sub+'</p></div></div>';
+export const disclaimer='Historical weightage is intended for preparation planning. It does not guarantee the marks distribution or a candidate’s actual score in GATE 2027.';
+export function table(headers,rows){return '<div class="tablewrap" tabindex="0"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>i===0?'<th scope="row">'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+const detail=(text,label,style='')=>'<button class="datum" data-detail="'+esc(text)+'" title="'+esc(text)+'" style="'+style+'">'+label+'</button>';
+export function cumulative(){
+ let ids=[];
+ return '<section class="card"><h2>Cumulative marks coverage</h2><p>Exact averages accumulate in descending rank. Equal ranks follow the table order.</p><div class="cumulative">'+ranked.map((s,i)=>{ids.push(s.id);const m=marksFor(ids);return detail('Top '+(i+1)+' through '+s.short+' · '+m.toFixed(2)+' marks','<span>Top '+(i+1)+'</span>'+bar(m)+'<b>'+m.toFixed(2)+'</b>');}).join('')+'</div></section>';
+}
+export function weight(){
+ const tiers=[ranked.slice(0,3),ranked.slice(3,6),ranked.slice(6,9),ranked.slice(9)];
+ return intro('Subject weightage','Compare marks, question counts and a practical learning sequence.')+
+ '<div class="dashgrid"><section class="card"><h2>Historical marks ranking</h2><p>Average marks per 100-mark paper · 2024–2026</p><div class="rankbars">'+ranked.map(s=>detail(s.name+' · '+s.mean.toFixed(2)+' marks · range '+Math.min(...s.marks)+'–'+Math.max(...s.marks),'<span>'+s.short+'</span><b>'+s.mean.toFixed(2)+'</b>'+bar(s.mean/15*100))).join('')+'</div></section><section class="card"><h2>Official paper pattern</h2><div class="donut" role="img" aria-label="Core CS 72, mathematics 13, aptitude 15 marks"><b>100<small>total marks</small></b></div>'+[['Core computer science',72,'blue'],['Engineering mathematics',13,'violet'],['General aptitude',15,'teal']].map(([l,n,c])=>'<div class="minirow"><span class="legend '+c+'">'+l+'</span><b>'+n+'</b></div>').join('')+'<p>65 questions · 3 hours. Discrete mathematics is included in mathematics.</p>'+link('#research','View sources')+'</section></div>'+
+ '<section class="card"><h2>Rank and learning sequence</h2><p>Study aptitude and mathematics alongside core subjects. The sequence balances prerequisite knowledge, estimated effort and historical marks.</p>'+table(['Weightage rank','Subject','Avg questions','Avg marks','Range','Study order'],ranked.map(s=>[rank(s),s.name,(sum(s.questions)/6).toFixed(1),s.mean.toFixed(2),Math.min(...s.marks)+'–'+Math.max(...s.marks),order.indexOf(s.id)+1]))+'</section>'+
+ '<section class="card"><h2>Historical priority tiers</h2><div class="tiergrid">'+tiers.map((t,i)=>'<div><span class="smallcaps">TIER '+(i+1)+'</span><h3>'+fmt(marksFor(t.map(s=>s.id)))+' marks</h3><p>'+t.map(s=>s.short).join(' · ')+'</p></div>').join('')+'</div></section>'+cumulative()+'<p class="note">'+disclaimer+'</p>';
+}
+function lineChart(s){
+ const pts=s.marks.map((n,i)=>[42+i*90,165-n*8.5]);const points=pts.map(p=>p.join(',')).join(' ');
+ return '<svg class="linechart" viewBox="0 0 540 205" role="img" aria-label="'+s.short+' marks by paper: '+s.marks.join(', ')+'">'+[0,5,10,15].map(n=>'<path d="M35 '+(165-n*8.5)+'h465" class="gridline"/><text x="10" y="'+(170-n*8.5)+'">'+n+'</text>').join('')+'<polyline points="'+points+'"/>'+pts.map(([x,y],i)=>'<g tabindex="0" role="button" data-detail="'+papers[i]+' · '+s.marks[i]+' marks"><title>'+papers[i]+' · '+s.marks[i]+' marks</title><circle cx="'+x+'" cy="'+y+'" r="5"/><text x="'+x+'" y="'+(y-12)+'" text-anchor="middle">'+s.marks[i]+'</text><text x="'+x+'" y="193" text-anchor="middle">'+papers[i]+'</text></g>').join('')+'</svg>';
+}
+export function trends(id){
+ const s=byId[id]||ranked[0];
+ return intro('Previous year trends','Explore six CS sessions and compare them with the longer historical record.')+
+ '<section class="card"><div class="cardhead"><h2>Subject trend</h2><select id="trend-subject" aria-label="Trend subject">'+subjects.map(v=>'<option value="'+v.id+'" '+(v.id===s.id?'selected':'')+'>'+v.name+'</option>').join('')+'</select></div>'+lineChart(s)+'</section>'+
+ '<section class="card"><h2>Marks by examination paper</h2><p>Darker cells indicate higher marks. Select a cell for its subject and session.</p>'+table(['Subject',...papers],[...ranked.map(s=>[s.short,...s.marks.map((m,i)=>detail(s.name+' · '+papers[i]+' · '+m+' marks',m,'--heat:'+Math.round(m/15*34)+'%'))]),['Total',...papers.map((_,i)=>sum(subjects.map(s=>s.marks[i]))) ]])+'</section>'+
+ '<section class="card"><h2>Recent vs long-term averages</h2><p>Blue shows the six recent papers. Violet shows a separately classified 25-paper series (2012–2026).</p><div class="compare">'+ranked.map(s=>detail(s.name+' · recent '+s.mean.toFixed(2)+' · long-term '+s.long.toFixed(1),'<b>'+s.short+'</b><span>'+bar(s.mean/17*100)+'<small>'+s.mean.toFixed(2)+'</small></span><span>'+bar(s.long/17*100,'violet')+'<small>'+s.long.toFixed(1)+'</small></span>')).join('')+'</div><p>Programming & DS plus Algorithms average '+fmt(marksFor(['pds','algo']))+' marks. COA and Digital Logic sit above their long-term averages. OS ranges from 7 to 9 marks in the recent papers.</p></section><p class="note">'+disclaimer+'</p>';
+}
+export function changes(){
+ return intro('2027 syllabus changes','Use the current official wording when prioritizing older lectures and PYQs.')+
+ '<section class="card"><h2>What changed from 2026</h2>'+table(['Subject','2026 wording, summarized','2027 preparation focus'],[
+ ['Digital Logic','Broad minimization and circuit categories.','Work through algebraic, Karnaugh-map and tabular minimization, then design combinational and sequential circuits.'],
+ ['Computer Organization','ALU, datapath, control, memory hierarchy, pipelines and hazards.','Practice ALU design, both hardwired and microprogrammed control, memory interfacing, cache mapping and performance. Pipeline hazards already appeared in 2026.'],
+ ['Computer Networks','Named stacks, support protocols, framing, bridging and a wider application protocol list.','Study layer principles, switching performance, error detection, MAC, Ethernet, distance-vector/link-state routing, IPv4 fragmentation, CIDR, NAT, TCP, sockets, DNS and HTTP.']
+ ])+'<h3>Using older networking questions</h3><p>ARP, DHCP, ICMP, UDP, FTP, SMTP, email, named OSI/TCP-IP stacks, framing, bridging and routing by flooding are no longer individually named. Give standalone drills lower priority. Keep the background needed for the listed concepts.</p>'+external(sources[3])+external(sources[5])+'</section>';
+}
+const external=([title,org,url])=>'<a class="source" href="'+url+'" target="_blank" rel="noopener noreferrer"><span><b>'+title+'</b><small>'+org+'</small></span>'+icon('external',16)+'</a>';
+export function research(){
+ return intro('Research & about','Research & Prepared by Sumit Kolpe')+
+ '<section class="card"><h2>How the numbers were checked</h2><p>Reviewed 7 December 2026. The recent series uses ProSyllabus’s subject tags for the two official CS papers in each of 2024, 2025 and 2026. Each of the 66 marks cells matches its published table, including the 15 aptitude marks per session. Automated checks total each session independently.</p>'+
+ table(['Session',...papers],[['Questions',...papers.map((_,i)=>sum(subjects.map(s=>s.questions[i])))],['Marks',...papers.map((_,i)=>sum(subjects.map(s=>s.marks[i])))]] )+
+ '<p>Average marks = the sum of a subject’s six marks cells divided by six. Rankings use exact totals with tied ranks. Two-decimal rounding is for display. Practice PYQ supplies the separately rounded 25-paper means. Lemyte supplies the four mathematics module estimates.</p><p>Published classifications can disagree. For example, a recurrence can fit mathematics or algorithms. We kept each source series intact and did not independently retag all 390 questions. The official paper pattern sets 15 aptitude, 13 mathematics and 72 core marks. The historical mathematics mean reflects the publisher’s boundary choices.</p></section>'+
+ '<section class="card"><h2>Using the estimates</h2><p>A partial subject contributes its historical average multiplied by the fraction of concepts learned. Equal topic shares are a planning approximation. Topic priorities, study order and time estimates are editorial recommendations. Review your own practice results before deciding what to skip.</p><p>'+disclaimer+' The six papers predate the revised 2027 syllabus. Calculator results are raw marks out of 100.</p><p>The official schedule lists February 6, 7, 13, 14, 20 and 21. A CS-specific sitting could not be verified on the official dates page at review time. The editable default uses the first morning as a preparation deadline.</p></section>'+
+ '<section class="card"><h2>Research references</h2><div class="sourcegrid">'+sources.map(external).join('')+'</div></section>';
+}
+

@@ -1,0 +1,8 @@
+dist/
+node_modules/
+artifacts/
+*.zip
+*.log
+.DS_Store
+CS_GATE2027_Syllabus.pdf
+
