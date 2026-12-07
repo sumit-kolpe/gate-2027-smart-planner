@@ -36,4 +36,25 @@ jobs:
       - name: Publish to GitHub Pages
         id: publish
         uses: actions/deploy-pages@v4
-
+    outputs:
+      page_url: ${{ steps.publish.outputs.page_url }}
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the public planner in Chrome
+        env:
+          PLANNER_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/planner-qa" --no-save --ignore-scripts playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/planner-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          for attempt in 1 2 3; do
+            if node scripts/live-check.cjs; then exit 0; fi
+            sleep 10
+          done
+          exit 1
